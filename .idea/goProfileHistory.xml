@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="GoProfileHistory">
+    <profile entry="$USER_HOME$/GoLandProfiles/go_build_accounts-allocs-2026-07-20-203615-392.pprof">
+      <GoProfileMapEntry>
+        <option name="buildAnchorMillis" value="1784568963730" />
+        <option name="file" value="go_build_accounts-allocs-2026-07-20-203615-392.pprof" />
+        <option name="ours" value="true" />
+        <option name="profileType" value="ALLOCS" />
+      </GoProfileMapEntry>
+    </profile>
+    <profile entry="$USER_HOME$/GoLandProfiles/go_build_accounts-allocs-2026-07-20-203639-850.pprof">
+      <GoProfileMapEntry>
+        <option name="buildAnchorMillis" value="1784568963730" />
+        <option name="file" value="go_build_accounts-allocs-2026-07-20-203639-850.pprof" />
+        <option name="ours" value="true" />
+        <option name="profileType" value="ALLOCS" />
+      </GoProfileMapEntry>
+    </profile>
+  </component>
+</project>
