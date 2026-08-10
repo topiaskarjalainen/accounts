@@ -72,10 +72,28 @@ type Posting struct {
 	BaseModel
 }
 
+type Unit struct {
+	Id   uint   `gorm:"primaryKey"`
+	Name string `gorm:"unique"`
+}
+
+type ConversionFactor struct {
+	Id        uint `gorm:"primaryKey"`
+	StartDate time.Time
+	EndDate   sql.NullTime    // Maybe null if the conversion factor is still valid
+	FromUnit  uint            `gorm:"index"`
+	ToUnit    uint            `gorm:"index"`
+	Factor    decimal.Decimal `gorm:"type:decimal(10,2)"`
+}
+
 func Migrate(db *gorm.DB) {
 	_ = db.AutoMigrate(&Account{})
 	_ = db.AutoMigrate(&JournalEntry{})
 	_ = db.AutoMigrate(&Posting{})
+	_ = db.AutoMigrate(&Unit{})
+	_ = db.AutoMigrate(&ConversionFactor{})
+	db.Create(&Unit{Name: "EUR"})
+	db.Create(&Unit{Name: "USD"})
 	db.Create(&Account{Name: "Cash", AccountType: Asset, Unit: "EUR"})
 	db.Create(&Account{Name: "Accounts Payable", AccountType: Liability, Unit: "EUR"})
 	db.Create(&Account{Name: "Common Stock", AccountType: Equity, Unit: "EUR"})
