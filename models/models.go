@@ -87,6 +87,7 @@ type ConversionFactor struct {
 }
 
 func Migrate(db *gorm.DB) {
+	return
 	_ = db.AutoMigrate(&Account{})
 	_ = db.AutoMigrate(&JournalEntry{})
 	_ = db.AutoMigrate(&Posting{})

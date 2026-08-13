@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"strings"
 
+	"charm.land/bubbles/v2/help"
 	"charm.land/bubbles/v2/key"
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
@@ -29,15 +30,26 @@ func newJournalKeys() *journalKeys {
 	return &journalKeys{
 		Up:    key.NewBinding(key.WithKeys("up")),
 		Down:  key.NewBinding(key.WithKeys("down")),
-		Enter: key.NewBinding(key.WithKeys("enter")),
-		Esc:   key.NewBinding(key.WithKeys("esc")),
-		New:   key.NewBinding(key.WithKeys("n")),
+		Enter: key.NewBinding(key.WithKeys("enter"), key.WithHelp("enter", "open")),
+		Esc:   key.NewBinding(key.WithKeys("esc"), key.WithHelp("esc", "back")),
+		New:   key.NewBinding(key.WithKeys("n"), key.WithHelp("n", "new")),
+	}
+}
+
+func (m *journalKeys) ShortHelp() []key.Binding {
+	return []key.Binding{m.Enter, m.Esc, m.New}
+}
+
+func (m *journalKeys) FullHelp() [][]key.Binding {
+	return [][]key.Binding{
+		{m.Enter, m.Esc, m.New},
 	}
 }
 
 type JournalEntriesView struct {
 	*services.Services
 	keys *journalKeys
+	help help.Model
 }
 
 func NewJournalEntriesView() JournalEntriesView {
@@ -56,6 +68,9 @@ func (m JournalEntriesView) Init() tea.Cmd {
 
 func (m JournalEntriesView) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
+	case tea.WindowSizeMsg:
+		// Handle window size changes if needed
+		m.help.SetWidth(msg.Width)
 	case tea.KeyPressMsg:
 		switch {
 		case key.Matches(msg, m.keys.Esc):
@@ -85,7 +100,16 @@ func (m JournalEntriesView) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m JournalEntriesView) View() tea.View {
-	return tea.NewView("Journal Entries")
+	// return tea.NewView("Journal Entries")
+	// Calculate height to place help at the bottom
+
+	return tea.NewView(
+		lipgloss.JoinVertical(
+			lipgloss.Top,
+			"Journal Entries",
+			m.help.View(m.keys),
+		),
+	)
 }
 
 func (m JournalEntriesView) WithServices(services *services.Services) Scene {
@@ -170,6 +194,9 @@ type PostingsView struct {
 	activeRow, activeCol int
 	edit                 bool
 
+	// Keep track of whether the entry has been edited
+	entriesEdited bool
+
 	// Various data
 	width, height int
 	entry         *models.JournalEntry
@@ -177,11 +204,12 @@ type PostingsView struct {
 
 func NewPostingsView(entry *models.JournalEntry) Scene {
 	return PostingsView{
-		keys:     newPostingKeys(),
-		entry:    entry,
-		postings: examplePostings(),
-		edit:     false,
-		input:    getInput(2, nil),
+		keys:          newPostingKeys(),
+		entry:         entry,
+		postings:      examplePostings(),
+		edit:          false,
+		input:         getInput(2, nil),
+		entriesEdited: false,
 	}
 }
 
@@ -256,13 +284,14 @@ func (m PostingsView) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				case 1:
 					m.postings[m.activeRow].account = value
 				case 2:
-					m.postings[m.activeRow].debit = value
+					m.postings[m.activeRow].debit = formatInputAmount(value)
 				case 3:
-					m.postings[m.activeRow].credit = value
+					m.postings[m.activeRow].credit = formatInputAmount(value)
 				case 4:
 					m.postings[m.activeRow].description = value
 				}
 				m.input.Reset()
+				m.entriesEdited = true
 			} else {
 				m.edit = true
 				m.input = getInput(m.activeCol, m.Cache)
@@ -277,6 +306,20 @@ func (m PostingsView) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	}
 
 	return m, tea.Batch(cmds...)
+}
+
+func formatInputAmount(value string) string {
+	if value == "" {
+		return ""
+	}
+	d, err := decimal.NewFromString(value)
+	if err != nil {
+		return value
+	}
+	if d.Equal(decimal.Zero) {
+		return ""
+	}
+	return d.StringFixed(2)
 }
 
 func getInput(col int, cache *services.AppCache) *textinput.Model {
@@ -312,7 +355,7 @@ func (m PostingsView) renderRow(r int, p posting) string {
 
 	var id string
 	if p.id == "" {
-		id = "####"
+		id = "-"
 	} else {
 		id = p.id
 	}
